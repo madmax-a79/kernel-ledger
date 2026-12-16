@@ -405,6 +405,12 @@
       "version": "1.7",
       "date": "2026-10-06",
       "summary": "Housekeeping: earnings in Rule 6, APIs in Rule 3, free items, superseded-flag display."
+    },
+    {
+      "version": "1.8",
+      "date": "2026-12-15",
+      "summary": "Season 1 closed (Kernel and the Controller retired 2026-12-15). Season 2 recorded separately in CAD: opened 2026-10-24 with C$135 of disclosed operator capital; Muse (Meta AI) picks, Jay executes; lines without receipts are marked operator-reported; recorded after the fact.",
+      "auditor": "Auditor (Claude, Anthropic; the same model family that drafted this text, so not fully independent). Approved. Season 1 closes accurately at US$13.46 from US$10, one trade. Season 2 was run outside the constitution and is recorded after the fact as operator-reported; this amendment discloses that rather than curing it. Keeping the seasons in separate records with separate values is the right structure."
     }
   ],
   "audits": [
