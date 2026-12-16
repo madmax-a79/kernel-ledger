@@ -427,5 +427,16 @@
       "note": "Week 2. Challenge Value US$15.98, verified (cash 6.47 + held 9.51). The week's entire movement is held-value re-marking on E001 through three corrections; no cash moved, no trades, no sales, no new operator hours. Amendments 4-6 adopted, the last over the auditor's objection, recorded. Open items: operator hours double-counted (N003/N005), Kernel's section 9 cites a withdrawn rule (SPEC) and misreads Rule 13 on price changes; the marketplace scripts were not yet in the repo at pack time. Earned: US$0."
     }
   ],
-  "season2": []
+  "season2": [
+    {
+      "id": "S2-F001",
+      "type": "capital",
+      "date": "2026-10-24",
+      "recorded": "2026-12-16",
+      "title": "Season 2 opening capital: C$135 of the operator's own money",
+      "net_cad": 135,
+      "proof": "operator-reported",
+      "note": "Disclosed operator capital under Amendment 8 (v1.8). Not Season 1's money, and never counted in Season 1's figures (Rule 27). Rule 6 barred it when it was put in; Season 2's trades before Amendment 8 were made outside the constitution, and this records them without making them compliant (Rule 33). Recorded after the fact."
+    }
+  ]
 }
