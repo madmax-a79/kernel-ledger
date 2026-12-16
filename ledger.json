@@ -527,6 +527,14 @@
       "recorded": "2026-12-16",
       "title": "Season 2's cash moved into the challenge wallet",
       "note": "C$290, Season 2's cash, was deposited into the challenge wallet, Season 2's wallet from here on (Amendment 8, Rule 28). Season 1's C$9.15 is still in it, and Season 1's C$9.95 eBay payout for Trade 1 is due to land there. That money stays Season 1's and is never counted in Season 2's cash; both amounts go back to the operator together, C$19.10, recorded in a dated Season 1 note (Rule 27). Until then the wallet holds more than Season 2's cash, not exactly it as Rule 28 requires."
+    },
+    {
+      "id": "S2-C001",
+      "type": "correction",
+      "date": "2026-12-16",
+      "recorded": "2026-12-16",
+      "corrects": "S2-N001",
+      "note": "S2-N001 is dated 2026-12-15 and says the C$290 had been deposited, but it was appended before the deposit. The operator deposited Season 2's C$290 into the challenge wallet on 2026-12-16. The rest of S2-N001 stands: Season 1's C$9.15, and its C$9.95 eBay payout when it lands, stay Season 1's until they go back to the operator."
     }
   ]
 }
