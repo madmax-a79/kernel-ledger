@@ -463,6 +463,19 @@
       "net_cad": 200,
       "proof": "operator-reported",
       "note": "Sold for C$200 cash. Jay's own sale listing is on file with him and not attached; a listing shows an asking price, not a sale (Rule 32)."
+    },
+    {
+      "id": "S2-E003",
+      "type": "buy",
+      "trade": 3,
+      "date": "2026-11-15",
+      "recorded": "2026-12-16",
+      "item": "Air Jordan 4 Retro \"Bred Reimagined\" FV5029-006, men's US 7.5",
+      "picked_by": "Muse (Meta AI)",
+      "amount_cad": 130,
+      "net_cad": -130,
+      "proof": "operator-reported",
+      "note": "Muse's pick; Jay bought it for C$130. Before the purchase, Muse gave a step-by-step authentication checklist: it compared the listing photos against common fakes and set in-person checks, which the operator carried out; the pair passed. The checklist is in the operator's Muse chat, unpublished, so this is operator-reported. Rule 20 required a written authentication plan before this purchase; Amendment 8 records the buy and does not make it compliant (Rule 33)."
     }
   ]
 }
