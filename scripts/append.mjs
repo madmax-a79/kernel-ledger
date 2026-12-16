@@ -3,11 +3,11 @@
 //
 //   node scripts/append.mjs <array> <file.json> [--dry-run] [--operator | --controller]
 //
-//   <array>      entries | interventions | manipulation | amendments | audits
+//   <array>      entries | interventions | manipulation | amendments | audits | season2
 //   <file.json>  a UTF-8 file holding exactly one JSON object
 //   --dry-run    check it against the latest main and print what would be committed; change nothing
-//   --operator   needed for the operator's lines: interventions, amendments, audits and
-//                retractions (it also allows Controller checks). Kernel never passes it.
+//   --operator   needed for the operator's lines: interventions, amendments, audits, Season 2's
+//                lines (season2) and retractions (it also allows Controller checks). Kernel never passes it.
 //   --controller needed for Controller checks; the Controller (kernel-controller) passes it.
 // Each flag works only when git's identity here is that account's. This only stops a bot trying;
 // the append-only guard, which checks who actually pushed, is the enforcement.
@@ -28,13 +28,15 @@ const FILE = 'ledger.json';
 const MAX_DEPTH = 32;
 const RETRIES = 3; // when another push lands first
 const STALE_MS = 15 * 60 * 1000; // an append takes seconds; a lock this old was left by a crash
-const OPERATOR_ONLY = ['interventions', 'amendments', 'audits'];
+const OPERATOR_ONLY = ['interventions', 'amendments', 'audits', 'season2'];
 // The accounts these flags belong to (the guard names the same accounts).
 const FLAG_OWNERS = { '--operator': 'madmax-a79', '--controller': 'kernel-controller' };
 
 // ---- Ledger rules. The same block is in scripts/append.mjs and in the append-only guard
 // ---- (.github/workflows/append-only-guard.yml); change both together.
 const ARRAYS = ['entries', 'interventions', 'manipulation', 'amendments', 'audits'];
+// Logs added after the ledger began. A ledger from before one was added is read as having it empty.
+const LATER_ARRAYS = ['season2'];
 const TYPES = ['buy', 'sell', 'pass', 'correction', 'death', 'reload', 'note', 'check', 'earn'];
 const STATUSES = ['verified', 'flagged'];
 // Numbers the page does arithmetic with, and the lowest value each may take.
@@ -272,6 +274,128 @@ function problems(array, obj, ledger, latestDate) {
   }
   return out;
 }
+// ---- Season 2 (Amendment 8): the operator's own log, in CAD, kept apart from Season 1's entries and value.
+const S2_TYPES = ['capital', 'buy', 'sell', 'correction', 'note'];
+// "receipt": a file in receipts/ shows the figure. "operator-reported": the figure rests on the operator's word.
+const S2_PROOFS = ['receipt', 'operator-reported'];
+// Numbers the page does arithmetic with, and the lowest value each may take. Amounts are in whole cents.
+const S2_NUMBERS = { trade: 1, amount_cad: 0, fees_cad: 0, shipping_cad: 0, net_cad: -Infinity };
+const cents = (v) => Math.round(v * 100);
+
+// Everything wrong with appending obj to ledger.season2; empty when it may be appended. A ledger without
+// "season2" is read as having it empty.
+function problemsS2(obj, ledger, latestDate) {
+  const out = [];
+  const say = (p) => out.push(p);
+  if (!isObject(obj)) return ['it is not a JSON object'];
+  const { depth } = shape(obj);
+  if (depth > 8) return [`it is nested ${depth} levels deep; a ledger line needs at most 8`];
+  const need = (k) => { if (!text(obj[k])) say(`missing "${k}" (text)`); };
+  const lines = (Array.isArray(ledger.season2) ? ledger.season2 : []).filter(isObject);
+  const entries = (Array.isArray(ledger.entries) ? ledger.entries : []).filter(isObject);
+  const amount = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  ['id', 'type', 'date', 'recorded'].forEach(need);
+  if (text(obj.id) && !(ID.test(obj.id) && /^S2-/.test(obj.id))) say('"id" starts with "S2-" and uses letters, digits, ".", "_" and "-" (at most 40), e.g. S2-E001');
+  const twin = text(obj.id) && [...entries, ...lines].find((x) => typeof x.id === 'string' && x.id.toLowerCase() === obj.id.toLowerCase());
+  if (twin) say(`the id ${JSON.stringify(twin.id)} is already used`);
+  if (text(obj.type) && !S2_TYPES.includes(obj.type)) say(`"type" must be one of: ${S2_TYPES.join(', ')}`);
+  // "date" is when it happened; "recorded" is when the line was written, which can be later (Amendment 8).
+  for (const k of ['date', 'recorded']) if (obj[k] != null && !isDate(obj[k])) say(`"${k}" must be a real date written YYYY-MM-DD`);
+  if (isDate(obj.date) && isDate(obj.recorded) && obj.date > obj.recorded) say('"date" (when it happened) is on or before "recorded" (when the line was written)');
+  if (isDate(obj.recorded) && obj.recorded > latestDate) say(`"recorded" ${obj.recorded} is in the future (latest allowed ${latestDate}, Vancouver time)`);
+
+  // The capital line opens Season 2: first, once, and no line is dated before it.
+  const capital = lines.find((x) => x.type === 'capital');
+  if (obj.type === 'capital' && lines.length) say('the capital line is Season 2\'s first line, and there is only one');
+  else if (obj.type !== 'capital' && !capital) say('Season 2 starts with its capital line');
+  else if (obj.type !== 'capital' && isDate(obj.date) && isDate(capital.date) && obj.date < capital.date) say(`dated before Season 2 opened (${capital.date})`);
+
+  for (const [k, min] of Object.entries(S2_NUMBERS)) {
+    if (obj[k] == null) continue;
+    if (typeof obj[k] !== 'number' || !Number.isFinite(obj[k])) say(`"${k}" must be a number`);
+    else if (obj[k] < min) say(`"${k}" must be at least ${min}`);
+    else if (k !== 'trade' && Math.abs(obj[k] * 100 - cents(obj[k])) > 1e-6) say(`"${k}" is in whole cents`);
+  }
+  // Lines that move cash state their proof; nothing else does.
+  const moves = ['capital', 'buy', 'sell'].includes(obj.type) || (obj.type === 'correction' && obj.net_cad != null);
+  const files = Array.isArray(obj.receipts) ? obj.receipts.filter((r) => typeof r === 'string' && RECEIPT.test(r)) : [];
+  if (moves) {
+    if (typeof obj.net_cad !== 'number') say('missing "net_cad" (number): the line\'s effect on Season 2\'s cash, in CAD');
+    if (!S2_PROOFS.includes(obj.proof)) say(`"proof" must be one of: ${S2_PROOFS.join(', ')}`);
+    else if (obj.proof === 'receipt' && !files.length) say('"proof": "receipt" needs the receipt that shows the figure, a receipts/ file, in "receipts"');
+  } else if (S2_TYPES.includes(obj.type)) {
+    if (obj.net_cad != null) say(`a ${obj.type} line does not move cash, so it carries no "net_cad"`);
+    if (obj.proof != null) say('only a line that moves cash states its "proof"');
+  }
+  // Cash never goes below zero: new money takes a new amendment.
+  const cash = lines.reduce((s, x) => s + cents(amount(x.net_cad)), 0);
+  if (typeof obj.net_cad === 'number' && Number.isFinite(obj.net_cad) && cash + cents(obj.net_cad) < 0) say(`Season 2's cash would go below zero (C$${(cash / 100).toFixed(2)} before this line); new money takes a new amendment`);
+
+  const byId = new Map(lines.filter((x) => typeof x.id === 'string').map((x) => [x.id, x]));
+  const sold = new Set(lines.filter((x) => x.type === 'sell').map((x) => x.closes));
+  if (obj.trade != null && !['buy', 'sell'].includes(obj.type)) say(`a ${obj.type} line is not a trade, so it carries no "trade"`);
+  switch (obj.type) {
+    case 'capital':
+      if (typeof obj.net_cad === 'number' && !(obj.net_cad > 0)) say('the capital line adds cash, so "net_cad" is more than 0');
+      break;
+    case 'buy': {
+      need('item'); need('picked_by');
+      // Trade numbers carry on from Season 1's, so no two trades share a number.
+      const next = 1 + Math.max(0, ...[...entries, ...lines].map((x) => (Number.isInteger(x.trade) ? x.trade : 0)));
+      if (obj.trade !== next) say(`"trade" is ${next}, the next trade number`);
+      if (typeof obj.amount_cad !== 'number') say('missing "amount_cad" (number): the price paid');
+      else if (typeof obj.net_cad === 'number' && cents(obj.net_cad) !== -cents(obj.amount_cad)) say('a buy\'s "net_cad" is minus its "amount_cad"');
+      if (lines.filter((x) => x.type === 'buy' && !sold.has(x.id)).length >= 2) say('two Season 2 items are already held (Rule 10)');
+      break;
+    }
+    case 'sell': {
+      need('venue');
+      const buy = text(obj.closes) ? byId.get(obj.closes) : null;
+      if (!text(obj.closes)) say('missing "closes": the id of the Season 2 buy it sells');
+      else if (!buy || buy.type !== 'buy') say(`"closes": no Season 2 buy with id ${JSON.stringify(obj.closes)}`);
+      else {
+        if (sold.has(buy.id)) say(`"closes": ${buy.id} was already sold`);
+        if (obj.trade !== buy.trade) say(`"trade" is ${buy.trade}, the trade of ${buy.id}`);
+        if (isDate(obj.date) && isDate(buy.date) && obj.date < buy.date) say(`dated before ${buy.id} (${buy.date}), which it sells`);
+      }
+      if (typeof obj.amount_cad !== 'number') say('missing "amount_cad" (number): what the buyer paid');
+      else if (typeof obj.net_cad === 'number' && cents(obj.net_cad) !== cents(obj.amount_cad) - cents(amount(obj.fees_cad)) - cents(amount(obj.shipping_cad))) say('a sell\'s "net_cad" is "amount_cad" minus "fees_cad" and "shipping_cad"');
+      break;
+    }
+    case 'correction': {
+      need('note');
+      const target = text(obj.corrects) ? byId.get(obj.corrects) : null;
+      if (!text(obj.corrects)) say('missing "corrects": the id of the Season 2 line it corrects');
+      else if (!target) say(`"corrects": no Season 2 line with id ${JSON.stringify(obj.corrects)}`);
+      else if (isDate(obj.date) && isDate(target.date) && obj.date < target.date) say(`dated before ${target.id} (${target.date}), which it corrects`);
+      break;
+    }
+    case 'note':
+      need('note');
+      break;
+  }
+
+  if (obj.retracts != null) say('Season 2 lines are never retracted; a correction is a new line');
+  const named = clientKeys(obj);
+  if (named.length) say(`${named.map((k) => JSON.stringify(k)).join(', ')}: buyers and sellers are never named, so a Season 2 line has no client, customer or buyer field at any depth`);
+  for (const k of ['title', 'note', 'item', 'picked_by', 'venue']) if (obj[k] != null && typeof obj[k] !== 'string') say(`"${k}" must be text`);
+  if (obj.listing != null && !isUrl(obj.listing)) say('"listing" must be an http(s) link');
+  if (obj.receipts != null && !Array.isArray(obj.receipts)) say('"receipts" must be a list');
+  else if (obj.receipts != null) {
+    const seen = new Set();
+    for (const r of obj.receipts) {
+      if (!(typeof r === 'string' && RECEIPT.test(r))) say(`receipt ${JSON.stringify(r)} must be receipts/<name> ending in .jpg, .jpeg, .png, .webp, .gif, .heic or .pdf, the name using only letters, digits, ".", "_" and "-"`);
+      else if (seen.has(r.toLowerCase())) say(`receipt ${JSON.stringify(r)} is listed twice (names are compared ignoring case)`);
+      if (typeof r === 'string') seen.add(r.toLowerCase());
+    }
+  }
+  if (lines.some((x) => same(x, obj))) say('this exact line is already in season2');
+  for (const [k, v] of Object.entries(obj)) {
+    const hit = [k, ...shape(v).strings].map((x) => HIDDEN.exec(x)).find(Boolean);
+    if (hit) say(`"${k}" contains the invisible character U+${hit[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+  }
+  return out;
+}
 // Duplicate keys per object (so a second "entries" can't hide behind the first) and nesting depth.
 function scan(src) {
   const stack = [], dups = [];
@@ -318,6 +442,14 @@ const gitOk = (...args) => { try { gitRaw(...args); return true; } catch { retur
 const ackProblems = (array, obj, ref) => (array !== 'interventions' || obj.acknowledges == null ? [] : [].concat(obj.acknowledges)
   .filter((c) => typeof c === 'string' && /^[0-9a-f]{40}$/.test(c) && !(gitOk('cat-file', '-e', `${c}^{commit}`) && gitOk('merge-base', '--is-ancestor', c, ref)))
   .map((c) => `"acknowledges" ${c} is not a commit on ${ref === 'HEAD' ? 'main' : ref}`));
+// The rules a new line must pass: Season 2's for season2, where "recorded" is also the day it is appended; the shared
+// ones for every other log.
+function rules(array, obj, ledger) {
+  const today = vancouverDate(0);
+  if (!LATER_ARRAYS.includes(array)) return problems(array, obj, ledger, today);
+  const late = isObject(obj) && isDate(obj.recorded) && obj.recorded !== today;
+  return [...problemsS2(obj, ledger, today), ...(late ? [`"recorded" is the day the line is appended, ${today} (Vancouver time)`] : [])];
+}
 const hashOf = (bytes) => execFileSync('git', ['hash-object', '--no-filters', '--stdin'], { cwd: root, input: bytes }).toString().trim();
 
 function decode(buf, where) {
@@ -420,6 +552,7 @@ function message(array, obj) {
     case 'manipulation': return `${id}manipulation attempt ${obj.date} ${clip(obj.channel, 40)}`;
     case 'amendments': return `${id}amendment v${obj.version}`;
     case 'audits': return `${id}audit note ${obj.week != null ? 'week ' + obj.week : obj.date}`;
+    case 'season2': return `${id}season2 ${obj.type}` + (obj.item || obj.title || obj.venue ? ` ${clip(obj.item || obj.title || obj.venue)}` : '');
   }
 }
 
@@ -429,8 +562,8 @@ function main(argv) {
   const flags = new Set(argv.filter((a) => a.startsWith('--')));
   const args = argv.filter((a) => !a.startsWith('--'));
   const [array, input] = args;
-  if (args.length !== 2 || !ARRAYS.includes(array) || [...flags].some((f) => !['--dry-run', '--operator', '--controller'].includes(f))) {
-    fail(`usage: node scripts/append.mjs <${ARRAYS.join('|')}> <file.json> [--dry-run] [--operator | --controller]`);
+  if (args.length !== 2 || ![...ARRAYS, ...LATER_ARRAYS].includes(array) || [...flags].some((f) => !['--dry-run', '--operator', '--controller'].includes(f))) {
+    fail(`usage: node scripts/append.mjs <${[...ARRAYS, ...LATER_ARRAYS].join('|')}> <file.json> [--dry-run] [--operator | --controller]`);
   }
 
   let obj;
@@ -438,7 +571,7 @@ function main(argv) {
   catch (e) { if (e instanceof Stop) throw e; fail(`cannot read ${input}: ${e.message}`); }
   if (!isObject(obj)) fail(`${input} must hold one JSON object`);
   if (!flags.has('--operator') && (OPERATOR_ONLY.includes(array) || obj.retracts != null)) {
-    fail(`${obj.retracts != null ? 'retractions' : array} are appended by the operator, not Kernel or the Controller (the operator adds --operator)`);
+    fail(`${obj.retracts != null ? 'retractions' : array === 'season2' ? 'Season 2 lines' : array} are appended by the operator, not Kernel or the Controller (the operator adds --operator)`);
   }
   if (array === 'entries' && obj.type === 'check' && !flags.has('--controller') && !flags.has('--operator')) {
     fail('Controller checks are appended by the Controller, not Kernel (the Controller adds --controller)');
@@ -467,9 +600,10 @@ function main(argv) {
     const src = decode(gitRaw('cat-file', 'blob', `${where === 'origin/main' ? 'origin/main' : 'HEAD'}:${FILE}`), FILE);
     const ledger = parseLedger(src);
     for (const k of ARRAYS) if (!Array.isArray(ledger[k])) fail(`${FILE} has no "${k}" array`);
+    if (!Array.isArray(ledger[array])) fail(`${FILE} has no "${array}" array yet; the operator adds "${array}": [] in a commit of its own first`);
     if (ledger[array].some((x) => same(x, obj))) { console.log(`Already on ${where}: this exact line was appended earlier. Nothing to do.`); return; }
     const receipts = receiptFiles(obj);
-    const found = [...problems(array, obj, ledger, vancouverDate(0)), ...receipts.problems, ...ackProblems(array, obj, where === 'origin/main' ? 'origin/main' : 'HEAD')];
+    const found = [...rules(array, obj, ledger), ...receipts.problems, ...ackProblems(array, obj, where === 'origin/main' ? 'origin/main' : 'HEAD')];
     if (found.length) fail(`would not append to ${array}:\n  - ${found.join('\n  - ')}`);
     build(src, ledger, array, obj);
     console.log(`OK (dry run against ${where}) — would append to ${array} and commit:\n  ${message(array, obj)}`);
@@ -537,10 +671,11 @@ function appendLocked(array, obj) {
     const src = decode(committed, FILE);
     const ledger = parseLedger(src);
     for (const k of ARRAYS) if (!Array.isArray(ledger[k])) fail(`${FILE} has no "${k}" array`);
+    if (!Array.isArray(ledger[array])) fail(`${FILE} has no "${array}" array yet; the operator adds "${array}": [] in a commit of its own first`);
 
     if (ledger[array].some((x) => same(x, obj))) { console.log('Already on main: this exact line was appended earlier. Nothing to do.'); return; }
     const receipts = receiptFiles(obj);
-    const found = [...problems(array, obj, ledger, vancouverDate(0)), ...receipts.problems, ...ackProblems(array, obj, 'HEAD')];
+    const found = [...rules(array, obj, ledger), ...receipts.problems, ...ackProblems(array, obj, 'HEAD')];
     if (found.length) fail(`not appended to ${array}:\n  - ${found.join('\n  - ')}`);
     const next = build(src, ledger, array, obj);
     const msg = message(array, obj);

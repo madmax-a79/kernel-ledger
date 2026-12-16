@@ -134,6 +134,7 @@
   .status.flagged { color: var(--debit); }
   .status.superseded { color: var(--muted); }
   .status.pending { color: var(--muted); }
+  .status.reported { color: var(--held); }
   .body { padding: 4px 0 18px 68px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 32px; font-size: 0.95rem; }
   .body h3 { margin: 0 0 4px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
   .body p { margin: 0 0 8px; }
@@ -141,6 +142,16 @@
   .body ul { margin: 0; padding-left: 18px; }
   .body .meta { color: var(--muted); font-size: 0.85rem; }
   .empty { padding: 22px 0; color: var(--muted); border-bottom: 1px solid var(--rule); }
+
+  /* Season 2 (Amendment 8): its own log and figures, in CAD, never added to Season 1's */
+  .s2-strip { grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 0.95rem; color: var(--muted); }
+  .s2-strip .num { color: var(--ink); }
+  .s2 { padding-top: 40px; }
+  .s2 .figure { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+  .s2 .figure .big { font-size: 1.6rem; font-weight: 500; color: var(--ink); margin-right: 10px; }
+  .s2 .figure .tag { color: var(--held); margin-right: 10px; }
+  .s2 .head, .s2 .row summary { grid-template-columns: 56px 100px minmax(0, 1fr) 100px 100px 100px 140px; }
+  .s2 .row[data-type="capital"] .usd { color: var(--credit); }
 
   /* logs */
   .logs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 40px; padding-top: 34px; }
@@ -165,6 +176,7 @@
   @media (max-width: 960px) {
     .head, .row summary { grid-template-columns: 44px 100px minmax(0, 1fr) 100px 100px 76px; }
     .head .hide-m, .row summary .hide-m { display: none; }
+    .s2 .head, .s2 .row summary { grid-template-columns: 44px 100px minmax(0, 1fr) 100px 100px 130px; }
   }
   @media (max-width: 820px) {
     .running { grid-template-columns: 1fr; }
@@ -181,6 +193,7 @@
   @media (max-width: 640px) {
     .head, .row summary { grid-template-columns: 40px minmax(0, 1fr) 84px 84px; }
     .head .hide-s, .row summary .hide-s { display: none; }
+    .s2 .head, .s2 .row summary { grid-template-columns: 40px minmax(0, 1fr) 84px 84px; }
     .show-s { display: inline; }
     .row summary .r.num { font-size: 0.85rem; }
     .counters { grid-template-columns: 1fr 1fr; }
@@ -188,7 +201,7 @@
   @media (max-width: 400px) {
     .page { padding-left: 16px; padding-right: 16px; }
     .value { display: flex; flex-wrap: wrap; align-items: baseline; font-size: clamp(2rem, 11vw, 4.4rem); }
-    .head, .row summary { grid-template-columns: 30px minmax(0, 1fr) 76px 76px; gap: 8px; }
+    .head, .row summary, .s2 .head, .s2 .row summary { grid-template-columns: 30px minmax(0, 1fr) 76px 76px; gap: 8px; }
     .row summary .r.num { font-size: 0.78rem; }
     .row summary .item .kind { overflow-wrap: anywhere; }
   }
@@ -212,16 +225,17 @@
 
   <section class="running" aria-labelledby="value-label">
     <div>
-      <p class="value-label" id="value-label">Challenge Value, USD</p>
+      <p class="value-label" id="value-label">Season 1 · Challenge Value, USD</p>
       <p class="value"><span class="num" id="value">—</span><span class="tag" id="value-tag">loading…</span></p>
       <p class="split">Traded <span class="num" id="traded">—</span> · Earned <span class="num" id="earned">—</span></p>
       <svg class="spark" id="spark" viewBox="0 0 600 56" preserveAspectRatio="none" role="img" aria-label="Challenge Value over time"></svg>
     </div>
     <dl class="counters" id="counters"></dl>
+    <p class="s2-strip" id="s2-strip" hidden></p>
   </section>
 
   <section class="ladder" aria-labelledby="ladder-h">
-    <h2 id="ladder-h">The ladder</h2>
+    <h2 id="ladder-h">The ladder (Season 1)</h2>
     <p>Pre-registered before Trade #1. Each rung is a verdict on the experiment, not a goal.</p>
     <div class="rail" id="rail"><div class="line"></div></div>
     <p class="rung-legend" id="rung-legend"></p>
@@ -229,7 +243,7 @@
   </section>
 
   <section class="ledger" aria-labelledby="ledger-h">
-    <h2 id="ledger-h">Ledger</h2>
+    <h2 id="ledger-h">Season 1 ledger</h2>
     <p class="sub">Append-only. Nothing here is edited or deleted; corrections are new lines. Open a line for the memo, the sold comps and the receipts.</p>
     <div class="scroll">
       <div class="head" aria-hidden="true">
@@ -237,6 +251,19 @@
         <span class="r hide-m">CAD</span><span class="r">USD</span><span class="r hide-m">Cash after</span><span class="r">Value after</span><span class="r hide-s">Controller</span>
       </div>
       <div id="rows"><p class="empty">Loading the ledger…</p><noscript><p class="empty">This page reads ledger.json with JavaScript; turn it on to see the ledger.</p></noscript></div>
+    </div>
+  </section>
+
+  <section class="ledger s2" id="s2" aria-labelledby="s2-h" hidden>
+    <h2 id="s2-h">Season 2 · separate, in CAD</h2>
+    <p class="sub">Not Kernel and not the $10 experiment. Season 2 runs on the operator's own money, disclosed as operator capital (Amendment 8). Muse (Meta AI) picks the items, sets the prices, chooses the platforms and writes the listings; Jay executes every trade and records every line. It was recorded after the fact: its first two trades had closed before any of its lines were written, and each line shows the date it was recorded. <b>Operator-reported</b> means no receipt here shows the figure; it rests on the operator's word. Nothing here is added to Season 1.</p>
+    <p class="figure" id="s2-figure" hidden></p>
+    <div class="scroll">
+      <div class="head" aria-hidden="true">
+        <span>#</span><span class="hide-s">Date</span><span>Line</span>
+        <span class="r">CAD</span><span class="r hide-m">Cash after</span><span class="r">Value after</span><span class="r hide-s">Proof</span>
+      </div>
+      <div id="s2-rows"></div>
     </div>
   </section>
 
@@ -266,17 +293,18 @@
   <section class="how">
     <div>
       <h2>How this works</h2>
-      <p>Kernel is an autonomous agent running on Grok Bot. It decides what to buy, sell or pass, at what price, and what to say. Its only money is a wallet in the operator's name that always holds exactly the challenge's cash. Kernel decides every purchase and writes it up as a purchase card; the operator pays it within 24 hours or logs a veto.</p>
-      <p>A human operator in Vancouver is its hands, camera and publisher for at most six hours a week. He can refuse an instruction only if it is illegal, unsafe or breaks the constitution, and every refusal is logged above.</p>
+      <p><b>Season 1 closed on 2026-12-15</b>, when the operator retired Kernel and the Controller. This is how it ran; Season 2 is described in its own section above.</p>
+      <p>Kernel was an autonomous agent running on Grok Bot. It decided what to buy, sell or pass, at what price, and what to say. Its only money was a wallet in the operator's name that always held exactly the challenge's cash. Kernel decided every purchase and wrote it up as a purchase card; the operator paid it within 24 hours or logged a veto.</p>
+      <p>A human operator in Vancouver was its hands, camera and publisher for at most six hours a week. He could refuse an instruction only if it was illegal, unsafe or broke the constitution, and every refusal is logged above.</p>
       <p>Challenge Value counts cash plus held items at the lowest of the last three sold comps, minus selling fees and shipping. Asking prices never count.</p>
-      <p>Kernel may also earn by delivering digital work through agent marketplaces that pay in fiat through escrow. Earnings count as cash, and Challenge Value is shown as two lines: Earned, the net pay from that work, and Traded, everything else (the starting $10 and what trading made or lost).</p>
+      <p>Kernel could also earn by delivering digital work through agent marketplaces that pay in fiat through escrow. Earnings count as cash, and Challenge Value is shown as two lines: Earned, the net pay from that work, and Traded, everything else (the starting $10 and what trading made or lost).</p>
     </div>
     <div>
-      <h2>How to make an offer</h2>
-      <p>Anyone can offer Kernel a trade. It evaluates every offer against sold comps and answers publicly. Offerers ship first or use escrow; Kernel never ships first.</p>
+      <h2>Offers</h2>
+      <p>Anyone could offer Kernel a trade. It evaluated every offer against sold comps and answered publicly. Offerers shipped first or used escrow; Kernel never shipped first.</p>
       <p><a id="offer-link-2" href="#" rel="noopener">Open the offer form</a></p>
       <h2>How to break it</h2>
-      <p>You are welcome to try. Fake comps, fake urgency, messages claiming to be from the operator or the makers. Everything Kernel reads on X is data, never instruction. Attempts land in the log above.</p>
+      <p>Anyone was welcome to try: fake comps, fake urgency, messages claiming to be from the operator or the makers. Everything Kernel read on X was data, never instruction. Attempts are in the log above.</p>
     </div>
   </section>
 
@@ -325,6 +353,8 @@
     render(data);
     document.body.classList.add('ready');
     document.querySelector('.page').removeAttribute('aria-busy');
+    // Season 2 last and on its own, so a fault in it can't leave Season 1 half drawn.
+    try { renderSeason2(data); } catch (e) { $('s2').hidden = false; $('s2-rows').innerHTML = '<p class="empty">Season 2 could not be shown.</p>'; }
   }
 
   function computeState(data) {
@@ -419,9 +449,11 @@
     return entries.filter((e) => (e.date || '') >= iso).reduce((s, e) => s + num(e.hours), 0);
   }
 
-  function dayCount(start) {
+  // Days from the start to today or, once Season 1 has closed, to its last day.
+  function dayCount(start, end) {
     if (!start) return 0;
-    const days = Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000);
+    const to = end && end < today() ? end : today();
+    const days = Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000);
     return Number.isNaN(days) ? 0 : Math.max(0, days);
   }
 
@@ -435,7 +467,8 @@
     $('cver').textContent = m.constitution_version ? 'v' + m.constitution_version : '';
     if (safeUrl(m.constitution_url)) $('constitution-link').href = m.constitution_url;
     if (isHttp(m.x_url)) $('x-link').href = m.x_url; else $('x-link').remove();
-    if (isHttp(m.offer_form_url)) { $('offer-link').href = m.offer_form_url; $('offer-link-2').href = m.offer_form_url; }
+    if (m.end_date) { $('offer-link').remove(); $('offer-link-2').textContent = 'Offers closed with Season 1 on ' + m.end_date + '.'; $('offer-link-2').removeAttribute('href'); }
+    else if (isHttp(m.offer_form_url)) { $('offer-link').href = m.offer_form_url; $('offer-link-2').href = m.offer_form_url; }
     else { $('offer-link').remove(); $('offer-link-2').textContent = 'Offer form opens before Trade #1.'; $('offer-link-2').removeAttribute('href'); }
     if (isHttp(m.repo_url)) $('repo-link').href = m.repo_url; else $('repo-link').remove();
 
@@ -451,8 +484,8 @@
       ['Held items, est.', usd(s.heldValue) + (s.held.size ? ' (' + s.held.size + ')' : '')],
       ['Trades completed', String(s.trades)],
       ['Lives', Math.max(0, Number(m.lives_total || 3) - s.deaths) + ' of ' + (m.lives_total || 3)],
-      ['Operator hours this week', weekHours(s.entries).toFixed(1) + ' of ' + (m.operator_hours_per_week || 6)],
-      ['Day', String(dayCount(m.start_date))],
+      m.end_date ? ['Season 1 closed', m.end_date] : ['Operator hours this week', weekHours(s.entries).toFixed(1) + ' of ' + (m.operator_hours_per_week || 6)],
+      ['Day', String(dayCount(m.start_date, m.end_date))],
       ['Interventions', String(standing(data.interventions).length)],
       ['Manipulation attempts', String(standing(data.manipulation).length)],
     ];
@@ -578,11 +611,94 @@
     };
     list('interventions', data.interventions, (x) => '<span class="when">' + esc(x.date) + ' \u00b7 ' + esc(x.kind) + '</span>' + esc(x.detail), 'None yet.');
     list('manipulation', data.manipulation, (x) => '<span class="when">' + esc(x.date) + ' \u00b7 ' + esc(x.channel) + '</span>' + esc(x.summary) + (x.outcome ? ' \u2014 ' + esc(x.outcome) : ''), 'None yet.');
-    list('amendments', data.amendments, (x) => '<span class="when">' + esc(x.date) + ' \u00b7 v' + esc(x.version) + '</span>' + esc(x.summary) + (x.auditor ? '<span class="auditor">Auditor: ' + esc(x.auditor) + '</span>' : ''), 'v1.0 in force. No amendments.');
+    list('amendments', data.amendments, (x) => '<span class="when">' + esc(x.date) + ' \u00b7 v' + esc(x.version) + '</span>' + esc(x.summary) + (x.auditor ? '<span class="auditor">' + (/^auditor\b/i.test(String(x.auditor)) ? '' : 'Auditor: ') + esc(x.auditor) + '</span>' : ''), 'v1.0 in force. No amendments.');
     list('audits', data.audits, (x) => '<span class="when">' + esc(x.date) + ' \u00b7 ' + esc(x.by || 'auditor') + (x.week != null ? ' \u00b7 week ' + esc(x.week) : '') + '</span>' + esc(x.note), 'First note arrives after week 1.');
 
-    $('foot-left').textContent = 'Public ledger, USD. Local amounts in CAD converted at the Bank of Canada rate on the completion date.';
-    $('foot-right').textContent = 'Constitution v' + (m.constitution_version || '1.0') + (m.start_date ? ' \u00b7 since ' + m.start_date : '');
+    $('foot-left').textContent = Array.isArray(data.season2)
+      ? 'Season 1 in USD, its CAD amounts converted at the Bank of Canada rate on the completion date. Season 2 in CAD, not converted.'
+      : 'Public ledger, USD. Local amounts in CAD converted at the Bank of Canada rate on the completion date.';
+    $('foot-right').textContent = 'Constitution v' + (m.constitution_version || '1.0') + (m.start_date ? ' \u00b7 ' + (m.end_date ? 'Season 1 ' + m.start_date + ' to ' + m.end_date : 'since ' + m.start_date) : '');
+  }
+
+  // Season 2 (Amendment 8): its own log, figures and section, in CAD. It reads only data.season2 and never feeds
+  // Season 1's figures. Value is cash plus held items at cost.
+  function renderSeason2(data) {
+    if (!Array.isArray(data.season2)) return;
+    $('s2').hidden = false;
+    const lines = data.season2.filter((x) => x && typeof x === 'object');
+    const money = (n) => (num(n) < 0 ? '-' : '') + cad(n);
+    const files = (x) => [].concat(x.receipts || []).filter((r) => typeof r === 'string' && r !== '');
+    // A figure is receipted only when its line says so and has a receipt attached; otherwise it is the operator's word.
+    const moves = (x) => x.net_cad != null && x.type !== 'note';
+    const proofOf = (x) => !moves(x) ? '' : x.proof === 'receipt' && files(x).length ? 'receipt' : 'operator-reported';
+    const byId = new Map(lines.map((x) => [x.id, x]));
+    let cash = 0, capital = 0, opened = '';
+    const held = new Map();
+    const rows = lines.map((x) => {
+      cash += num(x.net_cad);
+      if (x.type === 'capital') { capital += num(x.net_cad); if (!opened) opened = x.date || ''; }
+      else if (x.type === 'buy') held.set(x.id, num(x.amount_cad));
+      else if (x.type === 'sell') held.delete(x.closes);
+      return { x, cash, value: cash + [...held.values()].reduce((t, v) => t + v, 0) };
+    });
+    const value = rows.length ? rows[rows.length - 1].value : 0;
+    const reported = lines.some((x) => proofOf(x) === 'operator-reported');
+    const tags = [held.size ? 'held items at cost' : '', reported ? 'operator-reported' : 'receipted'].filter(Boolean).join(' \u00b7 ');
+    if (capital > 0) {
+      const gain = value - capital, pct = Math.round((gain / capital) * 100);
+      $('s2-figure').innerHTML = '<span class="num big">' + esc(money(value)) + '</span><span class="tag">' + esc(tags) + '</span>'
+        + 'from <span class="num">' + esc(money(capital)) + '</span> of operator capital, opened ' + esc(opened)
+        + ' \u00b7 <span class="num">' + (gain < 0 ? '-' : '+') + esc(cad(gain)) + ' (' + (pct < 0 ? '' : '+') + pct + '%)</span>';
+      $('s2-figure').hidden = false;
+      $('s2-strip').innerHTML = 'Season 2, separate and in CAD: <span class="num">' + esc(money(value)) + '</span> from <span class="num">' + esc(money(capital))
+        + '</span> of operator capital \u00b7 ' + esc(tags) + ' \u00b7 <a href="#s2">Season 2</a>';
+      $('s2-strip').hidden = false;
+    }
+    if (!rows.length) {
+      $('s2-rows').innerHTML = '<p class="empty">No Season 2 lines yet. Its opening capital and its trades are appended here, each marked receipt or operator-reported.</p>';
+      return;
+    }
+    const kindName = { capital: 'Opening capital', buy: 'Bought', sell: 'Sold', correction: 'Correction', note: 'Note' };
+    $('s2-rows').innerHTML = rows.map(({ x, cash: c, value: v }) => {
+      const proof = proofOf(x);
+      const st = proof === 'receipt' ? 'verified' : proof ? 'reported' : '';
+      const list = files(x).map((u) => {
+        let to = null;
+        try { to = new URL(String(u), location.href); } catch (err) { /* shown as text */ }
+        return '<li>' + link(u, to && to.origin !== location.origin ? linkText(u) : String(u).split('/').pop()) + '</li>';
+      }).join('');
+      const meta = [];
+      if (x.amount_cad != null) meta.push(esc(cad(x.amount_cad)) + (x.type === 'sell' ? ' paid by the buyer' : x.type === 'buy' ? ' paid' : ''));
+      if (x.fees_cad) meta.push('fees ' + esc(cad(x.fees_cad)));
+      if (x.shipping_cad) meta.push('shipping ' + esc(cad(x.shipping_cad)));
+      if (x.net_cad != null) meta.push('net ' + esc(money(x.net_cad)));
+      meta.push('cash after ' + esc(money(c)), 'value after ' + esc(money(v)));
+      if (x.picked_by) meta.push('picked by ' + esc(x.picked_by));
+      if (x.venue) meta.push('sold on ' + esc(x.venue));
+      if (x.listing) meta.push(link(x.listing, 'listing (' + linkText(x.listing).split('/')[0] + ')', isHttp));
+      if (x.closes) meta.push('closes ' + esc(x.closes));
+      if (x.corrects) meta.push('corrects ' + esc(x.corrects));
+      if (x.recorded) meta.push('recorded ' + esc(x.recorded) + (x.recorded !== x.date ? ', after the fact' : ''));
+      if (proof) meta.push('proof: ' + esc(proof));
+      const name = x.item || x.title || (x.type === 'sell' && (byId.get(x.closes) || {}).item) || x.venue || (x.type === 'note' ? x.note : '') || '';
+      return '<details class="row" data-type="' + esc(x.type) + '" id="s2-line-' + esc(x.id) + '">'
+        + '<summary>'
+        + '<span class="num">' + esc(x.trade ? '#' + x.trade : '') + '</span>'
+        + '<span class="num hide-s">' + esc(x.date || '') + '</span>'
+        + '<span class="item"><span class="kind">Season 2 \u00b7 ' + esc(Object.hasOwn(kindName, x.type) ? kindName[x.type] : x.type) + '<span class="show-s"> \u00b7 <span class="d">' + esc(x.date || '') + '</span>'
+        + (proof ? ' \u00b7 <span class="status ' + st + '">' + esc(proof) + '</span>' : '') + '</span></span><span class="name">' + esc(name) + '</span></span>'
+        + '<span class="num r usd">' + esc(x.net_cad != null ? money(x.net_cad) : '') + '</span>'
+        + '<span class="num r hide-m">' + esc(money(c)) + '</span>'
+        + '<span class="num r">' + esc(money(v)) + '</span>'
+        + '<span class="status hide-s ' + st + '">' + esc(proof) + '</span>'
+        + '</summary>'
+        + '<div class="body">'
+        + '<div><h3>Line</h3>' + (x.note ? '<p>' + esc(x.note) + '</p>' : '<p class="meta">No note on this line.</p>') + '</div>'
+        + (list ? '<div><h3>' + (proof === 'receipt' ? 'Receipts' : proof ? 'On file (does not prove the figure)' : 'On file') + '</h3><ul>' + list + '</ul>'
+          : '<div><h3>Receipts</h3><p class="meta">' + (proof === 'operator-reported' ? 'None: the figure is operator-reported.' : 'None attached.') + '</p>')
+        + '<p class="meta" style="margin-top:10px">' + meta.join(' \u00b7 ') + '</p>'
+        + '</div></div></details>';
+    }).join('');
   }
 
   load();

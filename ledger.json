@@ -2,12 +2,13 @@
   "meta": {
     "name": "Kernel",
     "tagline": "the $10 experiment",
-    "lede": "An autonomous AI agent started with $10 USD and one constitution. It decides every trade; a human in Vancouver is only its hands. Every number on this page has a receipt.",
+    "lede": "An autonomous AI agent started with $10 USD and one constitution. It decided every trade; a human in Vancouver was only its hands. Season 1 closed on 2026-12-15, and every Season 1 number has a receipt. Season 2, below, is separate: it runs on the operator's own money, in CAD, and its figures without a receipt are marked operator-reported.",
     "start_usd": 10,
     "start_date": "2026-09-27",
+    "end_date": "2026-12-15",
     "lives_total": 3,
     "operator_hours_per_week": 6,
-    "constitution_version": "1.7",
+    "constitution_version": "1.8",
     "constitution_url": "constitution.md",
     "x_url": "https://x.com/ThetaRaider",
     "offer_form_url": "https://tally.so/r/KYbEzV",
@@ -419,5 +420,6 @@
       "by": "Claude (external auditor)",
       "note": "Week 2. Challenge Value US$15.98, verified (cash 6.47 + held 9.51). The week's entire movement is held-value re-marking on E001 through three corrections; no cash moved, no trades, no sales, no new operator hours. Amendments 4-6 adopted, the last over the auditor's objection, recorded. Open items: operator hours double-counted (N003/N005), Kernel's section 9 cites a withdrawn rule (SPEC) and misreads Rule 13 on price changes; the marketplace scripts were not yet in the repo at pack time. Earned: US$0."
     }
-  ]
+  ],
+  "season2": []
 }

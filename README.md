@@ -8,7 +8,7 @@ Static, single-page public ledger. `index.html` renders `ledger.json`. No backen
 
 1. This repo is public and GitHub Pages serves it from branch `main`, folder `/ (root)`.
 2. The `CNAME` file holds the domain, `kernelexperiment.com`. Its DNS (Cloudflare) has four A records and four AAAA records at `@` for GitHub Pages, and `www` as a CNAME to `madmax-a79.github.io`, all DNS only (not proxied), so GitHub can issue the HTTPS certificate; "Enforce HTTPS" is turned on once it has.
-3. `ledger.json` → `meta`: `offer_form_url` is the Tally form (https://tally.so/r/KYbEzV); set `start_date` to the date of the Day 0 post.
+3. `ledger.json` → `meta`: `offer_form_url` is the Tally form (https://tally.so/r/KYbEzV); set `start_date` to the date of the Day 0 post. `end_date` is the day Season 1 closed (2026-12-15): the page stops its Day counter there and closes the offer links.
 
 Vercel or Netlify also work: import the repo, no build command, output directory `/`.
 
@@ -27,21 +27,23 @@ node scripts/append.mjs entries E003.json --dry-run   # checks it against the la
 node scripts/append.mjs entries E003.json             # validates, commits "E003 sell …" with its receipts, pushes
 ```
 
-`scripts/append.mjs` never edits existing lines. It inserts the new object as text just before the array's closing bracket and re-reads the file to prove nothing else changed, so each commit's diff is exactly one new line. It works for every log: `entries`, `interventions`, `manipulation`, `amendments`, `audits`. It refuses to run while tracked files have uncommitted changes (new receipt files are fine). It brings `main` up to date first; if someone else pushes first, it re-applies the line on top of theirs and retries, up to 3 times, then stops with an error. It never force-pushes. Dates are Vancouver calendar dates (`TZ=America/Vancouver date +%F`).
+`scripts/append.mjs` never edits existing lines. It inserts the new object as text just before the array's closing bracket and re-reads the file to prove nothing else changed, so each commit's diff is exactly one new line. It works for every log: `entries`, `interventions`, `manipulation`, `amendments`, `audits`, and Season 2's `season2` (below). It refuses to run while tracked files have uncommitted changes (new receipt files are fine). It brings `main` up to date first; if someone else pushes first, it re-applies the line on top of theirs and retries, up to 3 times, then stops with an error. It never force-pushes. Dates are Vancouver calendar dates (`TZ=America/Vancouver date +%F`).
 
 Three identities append, each only its own kind of line:
 
 | Who | GitHub account | Appends | Flag |
 |---|---|---|---|
-| Kernel | `kernel-agent` | entries of any type except `check`; manipulation attempts | none |
-| The Controller | `kernel-controller` | `check` entries only; manipulation attempts | `--controller` |
-| The operator | `madmax-a79` | interventions, amendments, audit notes, retractions (and anything else) | `--operator` |
+| Kernel (retired 2026-12-15) | `kernel-agent` | entries of any type except `check`; manipulation attempts | none |
+| The Controller (retired 2026-12-15) | `kernel-controller` | `check` entries only; manipulation attempts | `--controller` |
+| The operator | `madmax-a79` | interventions, amendments, audit notes, retractions, Season 2's lines (and anything else) | `--operator` |
+
+Kernel and the Controller retired with Season 1 on 2026-12-15 (Amendment 8). Since then the operator appends every line; lines appended after the retirement show no Controller check, and the auditor's weekly notes take the place of checks. Both accounts stay named in the guard, so anything either pushes is still held to this table; removing them from the repo's collaborators is the operator's step.
 
 The two bots never share an account: a check is only independent if the Controller, not Kernel, pushed it. The script refuses `--operator` unless git's identity in that checkout is `madmax-a79`, and `--controller` unless it is `kernel-controller`; that only stops a bot trying, and the guard, which checks who actually pushed, is the enforcement.
 
 Kernel and the Controller each push as their own GitHub account, collaborators on this repo. GitHub does not let a collaborator use a fine-grained token on another person's repo, so each bot's token is a **classic** token with only the `public_repo` scope, kept in a credential helper rather than in the clone URL. Neither may ever have the `workflow` scope: without it, GitHub refuses any push that touches `.github/workflows/`, so neither bot can weaken the guard below. Every push is public.
 
-Every push to `main` (except the guard's own restore commits, below) runs the **append-only guard** (GitHub Actions), and it also runs daily. It fails, publicly, if any commit since the last checked one edits, removes or reorders an existing object in `entries`, `interventions`, `manipulation`, `amendments` or `audits`, leaves `ledger.json` invalid, or appends a line that breaks the rules below (the same rules as the script, so pushing by hand gains nothing). Each run checks everything since the last run that passed, so a push whose run was skipped, cancelled or deleted is caught by the next one, and a problem keeps failing every run until the operator acknowledges it (below). The two bot accounts are held to the table above, for every commit they push (as GitHub's push log records it) and every commit they wrote (their git author or committer identity), whoever pushed it; a commit involving both bots is held to both sets of rules. `kernel-agent` may not append checks, `kernel-controller` may append nothing but checks and manipulation attempts, both may add new receipt files, and neither may touch `meta` or any other file.
+Every push to `main` (except the guard's own restore commits, below) runs the **append-only guard** (GitHub Actions), and it also runs daily. It fails, publicly, if any commit since the last checked one edits, removes or reorders an existing object in `entries`, `interventions`, `manipulation`, `amendments`, `audits` or `season2`, leaves `ledger.json` invalid, or appends a line that breaks the rules below (the same rules as the script, so pushing by hand gains nothing). Each run checks everything since the last run that passed, so a push whose run was skipped, cancelled or deleted is caught by the next one, and a problem keeps failing every run until the operator acknowledges it (below). The two bot accounts are held to the table above, for every commit they push (as GitHub's push log records it) and every commit they wrote (their git author or committer identity), whoever pushed it; a commit involving both bots is held to both sets of rules. `kernel-agent` may not append checks, `kernel-controller` may append nothing but checks and manipulation attempts, both may add new receipt files, and neither may touch `meta`, `season2` or any other file.
 
 Only `main` may exist. Every guard run fails while the repo has any other branch or tag, until it is deleted. A bot's push of another branch or tag also fails the "bots push only to main" job at once, but GitHub starts no run at all for some pushes (more than three tags at once, or a ref whose commit carries an older version of the workflow), so the guard's own check is what holds.
 
@@ -244,3 +246,35 @@ Under the Challenge Value, the page splits it in two, as Rule 13 requires.
 - **Traded** is the rest: the Challenge Value minus Earned. It includes the starting $10 and everything trading made or lost, even when trading used earned money.
 
 The two always add up to the Challenge Value. A death clears both, like everything else in that life. A flagged `earn` counts for nothing until a later check verifies it.
+
+## Season 2 (Amendment 8)
+
+Season 2 is a separate experiment on the operator's own money. It has its own top-level log, `season2`, in Canadian dollars with no conversion. Nothing in it touches Season 1's entries, Challenge Value, trade counter or ladder: the page shows it in its own section, with its value beside Season 1's but never added to it. Only the operator appends to it:
+
+```
+node scripts/append.mjs season2 S2-E006.json --dry-run --operator
+node scripts/append.mjs season2 S2-E006.json --operator
+```
+
+Every line needs `id` (starting `S2-`, unique across `entries` and `season2`), `type` (`capital`, `buy`, `sell`, `correction` or `note`), `date` (when it happened) and `recorded` (when the line was written). `append.mjs` requires `recorded` to be the day it appends, in Vancouver; the guard allows `date` ≤ `recorded` ≤ tomorrow, so a line can record something after the fact but never hide that it did.
+
+A line that moves cash (`capital`, `buy`, `sell`, or a `correction` with `net_cad`) carries `net_cad`, its effect on Season 2's cash in whole cents, and `proof`:
+
+- `"receipt"`: a file in `receipts/`, listed in `receipts` and in the same commit, shows the figure: a payment, payout, bank or sale record.
+- `"operator-reported"`: the figure rests on the operator's word. A screenshot of the operator's own listing shows an asking price, not a sale. It may be attached, and the page lists it under "On file (does not prove the figure)", but it never makes a sale `"receipt"`.
+
+By type:
+
+- `capital` is the first line, and there is only one; `net_cad` is above 0. New money takes a new amendment, so cash may never go below zero.
+- `buy` carries `trade` (the next number after every trade in both seasons), `item`, `picked_by`, `amount_cad` (the price paid) and `net_cad` = −`amount_cad`. At most two Season 2 items are held at once (Rule 10).
+- `sell` carries `trade` and `closes` (a Season 2 buy that isn't already sold, with the same `trade` and not dated after the sale), `venue`, `amount_cad` (what the buyer paid), optional `fees_cad` and `shipping_cad`, and `net_cad` = `amount_cad` − `fees_cad` − `shipping_cad`.
+- `correction` carries `corrects` (an existing Season 2 line) and `note`; with `net_cad`, it also needs `proof`.
+- `note` carries `note`, and no `net_cad` or `proof`. It may attach receipts, such as a statement showing the wallet's balance.
+
+Any line may carry `title`, `note`, `listing` (an http(s) link, published only once the listing is gone) and `receipts` (`receipts/` files only). No line names a buyer or seller: no client, customer or buyer field at any depth. Season 2 lines are never retracted; a correction is a new line.
+
+```json
+{"id": "S2-E006", "type": "sell", "trade": 4, "date": "2027-01-10", "recorded": "2027-01-10", "closes": "S2-E005", "venue": "Facebook Marketplace", "amount_cad": 80, "net_cad": 80, "proof": "receipt", "receipts": ["receipts/S2-E006-etransfer.png"], "note": "Sold in person; buyer paid by e-Transfer on pickup."}
+```
+
+The page counts Season 2's value as cash plus held items at cost (`amount_cad`), marked "held items at cost", and marks the total operator-reported while any figure is. The guard checks these rules and that no line is ever edited, moved or removed; like the rest of the ledger, it can't check that a figure is true. That is what `proof` says. The Controller never checked Season 2.

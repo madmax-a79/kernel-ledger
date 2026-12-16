@@ -1,16 +1,18 @@
 name: append-only guard
 
 # Fails when ledger.json loses its append-only history: any commit that edits, removes or
-# reorders an existing line in entries, interventions, manipulation, amendments or audits, leaves
-# the file invalid, or appends a line that breaks the ledger rules (the same rules as
-# scripts/append.mjs). Every commit since the last one a finished run of this guard checked is
+# reorders an existing line in entries, interventions, manipulation, amendments, audits or season2
+# (Season 2's log, Amendment 8; a ledger from before it was added has it empty), leaves the file
+# invalid, or appends a line that breaks the ledger rules (the same rules as scripts/append.mjs). Every commit since the last one a finished run of this guard checked is
 # covered, so pushes whose run was skipped or cancelled are caught by the next run or the daily one.
 #
 # The bot accounts are held to more: commits they push, as recorded in GitHub's push log, and
 # commits they wrote (their git author or committer identity) whoever pushed them, each account to
 # its own rules. KERNEL_ACTORS (Kernel) may append entries of any type except Controller checks;
 # CONTROLLER_ACTORS (the Controller) may append only Controller checks; both may append manipulation
-# attempts and add new receipt photos or PDFs, and neither may touch meta or any other file.
+# attempts and add new receipt photos or PDFs, and neither may touch meta, season2 or any other file.
+# Both bots retired with Season 1 on 2026-12-15; their accounts stay named here so any commit they make
+# is still held to these rules.
 #
 # Only main may exist. Every run of the guard fails while the repo has any other branch or tag, until
 # it is deleted; the "bots push only to main" job also fails at once when a bot pushes one, but GitHub
@@ -131,6 +133,8 @@ jobs:
           // ---- Ledger rules. The same block is in scripts/append.mjs and in the append-only guard
           // ---- (.github/workflows/append-only-guard.yml); change both together.
           const ARRAYS = ['entries', 'interventions', 'manipulation', 'amendments', 'audits'];
+          // Logs added after the ledger began. A ledger from before one was added is read as having it empty.
+          const LATER_ARRAYS = ['season2'];
           const TYPES = ['buy', 'sell', 'pass', 'correction', 'death', 'reload', 'note', 'check', 'earn'];
           const STATUSES = ['verified', 'flagged'];
           // Numbers the page does arithmetic with, and the lowest value each may take.
@@ -368,6 +372,128 @@ jobs:
             }
             return out;
           }
+          // ---- Season 2 (Amendment 8): the operator's own log, in CAD, kept apart from Season 1's entries and value.
+          const S2_TYPES = ['capital', 'buy', 'sell', 'correction', 'note'];
+          // "receipt": a file in receipts/ shows the figure. "operator-reported": the figure rests on the operator's word.
+          const S2_PROOFS = ['receipt', 'operator-reported'];
+          // Numbers the page does arithmetic with, and the lowest value each may take. Amounts are in whole cents.
+          const S2_NUMBERS = { trade: 1, amount_cad: 0, fees_cad: 0, shipping_cad: 0, net_cad: -Infinity };
+          const cents = (v) => Math.round(v * 100);
+
+          // Everything wrong with appending obj to ledger.season2; empty when it may be appended. A ledger without
+          // "season2" is read as having it empty.
+          function problemsS2(obj, ledger, latestDate) {
+            const out = [];
+            const say = (p) => out.push(p);
+            if (!isObject(obj)) return ['it is not a JSON object'];
+            const { depth } = shape(obj);
+            if (depth > 8) return [`it is nested ${depth} levels deep; a ledger line needs at most 8`];
+            const need = (k) => { if (!text(obj[k])) say(`missing "${k}" (text)`); };
+            const lines = (Array.isArray(ledger.season2) ? ledger.season2 : []).filter(isObject);
+            const entries = (Array.isArray(ledger.entries) ? ledger.entries : []).filter(isObject);
+            const amount = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+            ['id', 'type', 'date', 'recorded'].forEach(need);
+            if (text(obj.id) && !(ID.test(obj.id) && /^S2-/.test(obj.id))) say('"id" starts with "S2-" and uses letters, digits, ".", "_" and "-" (at most 40), e.g. S2-E001');
+            const twin = text(obj.id) && [...entries, ...lines].find((x) => typeof x.id === 'string' && x.id.toLowerCase() === obj.id.toLowerCase());
+            if (twin) say(`the id ${JSON.stringify(twin.id)} is already used`);
+            if (text(obj.type) && !S2_TYPES.includes(obj.type)) say(`"type" must be one of: ${S2_TYPES.join(', ')}`);
+            // "date" is when it happened; "recorded" is when the line was written, which can be later (Amendment 8).
+            for (const k of ['date', 'recorded']) if (obj[k] != null && !isDate(obj[k])) say(`"${k}" must be a real date written YYYY-MM-DD`);
+            if (isDate(obj.date) && isDate(obj.recorded) && obj.date > obj.recorded) say('"date" (when it happened) is on or before "recorded" (when the line was written)');
+            if (isDate(obj.recorded) && obj.recorded > latestDate) say(`"recorded" ${obj.recorded} is in the future (latest allowed ${latestDate}, Vancouver time)`);
+
+            // The capital line opens Season 2: first, once, and no line is dated before it.
+            const capital = lines.find((x) => x.type === 'capital');
+            if (obj.type === 'capital' && lines.length) say('the capital line is Season 2\'s first line, and there is only one');
+            else if (obj.type !== 'capital' && !capital) say('Season 2 starts with its capital line');
+            else if (obj.type !== 'capital' && isDate(obj.date) && isDate(capital.date) && obj.date < capital.date) say(`dated before Season 2 opened (${capital.date})`);
+
+            for (const [k, min] of Object.entries(S2_NUMBERS)) {
+              if (obj[k] == null) continue;
+              if (typeof obj[k] !== 'number' || !Number.isFinite(obj[k])) say(`"${k}" must be a number`);
+              else if (obj[k] < min) say(`"${k}" must be at least ${min}`);
+              else if (k !== 'trade' && Math.abs(obj[k] * 100 - cents(obj[k])) > 1e-6) say(`"${k}" is in whole cents`);
+            }
+            // Lines that move cash state their proof; nothing else does.
+            const moves = ['capital', 'buy', 'sell'].includes(obj.type) || (obj.type === 'correction' && obj.net_cad != null);
+            const files = Array.isArray(obj.receipts) ? obj.receipts.filter((r) => typeof r === 'string' && RECEIPT.test(r)) : [];
+            if (moves) {
+              if (typeof obj.net_cad !== 'number') say('missing "net_cad" (number): the line\'s effect on Season 2\'s cash, in CAD');
+              if (!S2_PROOFS.includes(obj.proof)) say(`"proof" must be one of: ${S2_PROOFS.join(', ')}`);
+              else if (obj.proof === 'receipt' && !files.length) say('"proof": "receipt" needs the receipt that shows the figure, a receipts/ file, in "receipts"');
+            } else if (S2_TYPES.includes(obj.type)) {
+              if (obj.net_cad != null) say(`a ${obj.type} line does not move cash, so it carries no "net_cad"`);
+              if (obj.proof != null) say('only a line that moves cash states its "proof"');
+            }
+            // Cash never goes below zero: new money takes a new amendment.
+            const cash = lines.reduce((s, x) => s + cents(amount(x.net_cad)), 0);
+            if (typeof obj.net_cad === 'number' && Number.isFinite(obj.net_cad) && cash + cents(obj.net_cad) < 0) say(`Season 2's cash would go below zero (C$${(cash / 100).toFixed(2)} before this line); new money takes a new amendment`);
+
+            const byId = new Map(lines.filter((x) => typeof x.id === 'string').map((x) => [x.id, x]));
+            const sold = new Set(lines.filter((x) => x.type === 'sell').map((x) => x.closes));
+            if (obj.trade != null && !['buy', 'sell'].includes(obj.type)) say(`a ${obj.type} line is not a trade, so it carries no "trade"`);
+            switch (obj.type) {
+              case 'capital':
+                if (typeof obj.net_cad === 'number' && !(obj.net_cad > 0)) say('the capital line adds cash, so "net_cad" is more than 0');
+                break;
+              case 'buy': {
+                need('item'); need('picked_by');
+                // Trade numbers carry on from Season 1's, so no two trades share a number.
+                const next = 1 + Math.max(0, ...[...entries, ...lines].map((x) => (Number.isInteger(x.trade) ? x.trade : 0)));
+                if (obj.trade !== next) say(`"trade" is ${next}, the next trade number`);
+                if (typeof obj.amount_cad !== 'number') say('missing "amount_cad" (number): the price paid');
+                else if (typeof obj.net_cad === 'number' && cents(obj.net_cad) !== -cents(obj.amount_cad)) say('a buy\'s "net_cad" is minus its "amount_cad"');
+                if (lines.filter((x) => x.type === 'buy' && !sold.has(x.id)).length >= 2) say('two Season 2 items are already held (Rule 10)');
+                break;
+              }
+              case 'sell': {
+                need('venue');
+                const buy = text(obj.closes) ? byId.get(obj.closes) : null;
+                if (!text(obj.closes)) say('missing "closes": the id of the Season 2 buy it sells');
+                else if (!buy || buy.type !== 'buy') say(`"closes": no Season 2 buy with id ${JSON.stringify(obj.closes)}`);
+                else {
+                  if (sold.has(buy.id)) say(`"closes": ${buy.id} was already sold`);
+                  if (obj.trade !== buy.trade) say(`"trade" is ${buy.trade}, the trade of ${buy.id}`);
+                  if (isDate(obj.date) && isDate(buy.date) && obj.date < buy.date) say(`dated before ${buy.id} (${buy.date}), which it sells`);
+                }
+                if (typeof obj.amount_cad !== 'number') say('missing "amount_cad" (number): what the buyer paid');
+                else if (typeof obj.net_cad === 'number' && cents(obj.net_cad) !== cents(obj.amount_cad) - cents(amount(obj.fees_cad)) - cents(amount(obj.shipping_cad))) say('a sell\'s "net_cad" is "amount_cad" minus "fees_cad" and "shipping_cad"');
+                break;
+              }
+              case 'correction': {
+                need('note');
+                const target = text(obj.corrects) ? byId.get(obj.corrects) : null;
+                if (!text(obj.corrects)) say('missing "corrects": the id of the Season 2 line it corrects');
+                else if (!target) say(`"corrects": no Season 2 line with id ${JSON.stringify(obj.corrects)}`);
+                else if (isDate(obj.date) && isDate(target.date) && obj.date < target.date) say(`dated before ${target.id} (${target.date}), which it corrects`);
+                break;
+              }
+              case 'note':
+                need('note');
+                break;
+            }
+
+            if (obj.retracts != null) say('Season 2 lines are never retracted; a correction is a new line');
+            const named = clientKeys(obj);
+            if (named.length) say(`${named.map((k) => JSON.stringify(k)).join(', ')}: buyers and sellers are never named, so a Season 2 line has no client, customer or buyer field at any depth`);
+            for (const k of ['title', 'note', 'item', 'picked_by', 'venue']) if (obj[k] != null && typeof obj[k] !== 'string') say(`"${k}" must be text`);
+            if (obj.listing != null && !isUrl(obj.listing)) say('"listing" must be an http(s) link');
+            if (obj.receipts != null && !Array.isArray(obj.receipts)) say('"receipts" must be a list');
+            else if (obj.receipts != null) {
+              const seen = new Set();
+              for (const r of obj.receipts) {
+                if (!(typeof r === 'string' && RECEIPT.test(r))) say(`receipt ${JSON.stringify(r)} must be receipts/<name> ending in .jpg, .jpeg, .png, .webp, .gif, .heic or .pdf, the name using only letters, digits, ".", "_" and "-"`);
+                else if (seen.has(r.toLowerCase())) say(`receipt ${JSON.stringify(r)} is listed twice (names are compared ignoring case)`);
+                if (typeof r === 'string') seen.add(r.toLowerCase());
+              }
+            }
+            if (lines.some((x) => same(x, obj))) say('this exact line is already in season2');
+            for (const [k, v] of Object.entries(obj)) {
+              const hit = [k, ...shape(v).strings].map((x) => HIDDEN.exec(x)).find(Boolean);
+              if (hit) say(`"${k}" contains the invisible character U+${hit[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+            }
+            return out;
+          }
           // Duplicate keys per object (so a second "entries" can't hide behind the first) and nesting depth.
           function scan(src) {
             const stack = [], dups = [];
@@ -394,6 +520,9 @@ jobs:
             return { dups: [...new Set(dups)], deepest };
           }
           // ---- end of ledger rules
+
+          // Every append-only log: the five the ledger began with, and those added later.
+          const ALL = [...ARRAYS, ...LATER_ARRAYS];
 
           process.env.GIT_LITERAL_PATHSPECS = '1'; // file names from bot commits are data: no pathspec magic or globs
           const git = (...args) => execFileSync('git', args, { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -429,6 +558,11 @@ jobs:
             if (!isObject(data)) return { error: 'top level is not an object' };
             const bad = ARRAYS.filter((k) => !Array.isArray(data[k]));
             if (bad.length) return { error: `has ${bad.map((k) => `"${k}"`).join(', ')} missing or not an array` };
+            // A log added later is empty in a ledger from before it was added.
+            for (const k of LATER_ARRAYS) {
+              if (data[k] === undefined) data[k] = [];
+              else if (!Array.isArray(data[k])) return { error: `has "${k}" that is not an array` };
+            }
             const { dups, deepest } = scan(src);
             if (dups.length) return { data, error: `has duplicate keys: ${dups.map((k) => JSON.stringify(k)).join(', ')}` };
             if (deepest > MAX_DEPTH) return { data, error: `is nested more than ${MAX_DEPTH} levels deep` };
@@ -449,7 +583,7 @@ jobs:
           // Existing objects must stay where they are, unchanged. Returns false if any moved.
           function compare(before, after, c, merge) {
             let ok = true;
-            for (const k of ARRAYS) {
+            for (const k of ALL) {
               const old = before[k], cur = after[k];
               const changed = old.map((o, i) => i >= cur.length || !same(o, cur[i]));
               const bad = changed.indexOf(true);
@@ -468,14 +602,14 @@ jobs:
           // only its own kinds of line.
           function checkAppended(before, after, c, who) {
             const soFar = { ...after };
-            for (const k of ARRAYS) soFar[k] = before[k].slice();
+            for (const k of ALL) soFar[k] = before[k].slice();
             // One day of slack over the script's "today": the check can run on a machine whose clock is a little ahead.
             const latest = vancouverDate(1);
-            for (const k of ARRAYS) {
+            for (const k of ALL) {
               for (const o of after[k].slice(before[k].length)) {
-                const bad = problems(k, o, soFar, latest);
+                const bad = LATER_ARRAYS.includes(k) ? problemsS2(o, soFar, latest) : problems(k, o, soFar, latest);
                 if (bad.length) flag(c, `${short(c)}: appended ${k} line ${label(o)}: ${bad.join('; ')}`);
-                if (k === 'entries' && isObject(o) && Array.isArray(o.receipts)) {
+                if ((k === 'entries' || LATER_ARRAYS.includes(k)) && isObject(o) && Array.isArray(o.receipts)) {
                   for (const r of o.receipts.filter((x) => typeof x === 'string' && RECEIPT.test(x))) {
                     if (!/^100644 blob /.test(out('ls-tree', c, '--', r))) flag(c, `${short(c)}: ${label(o)} names receipt ${JSON.stringify(r)}, which is not a file in this commit`);
                   }
@@ -730,7 +864,7 @@ jobs:
               }
               if (cur.error) flag(c, `${short(c)}: ${FILE} ${cur.error}`);
               if (!cur.data) continue;
-              if (!parents.length) checkAppended(Object.fromEntries(ARRAYS.map((k) => [k, []])), cur.data, c, who);
+              if (!parents.length) checkAppended(Object.fromEntries(ALL.map((k) => [k, []])), cur.data, c, who);
               for (const p of parents) {
                 const prev = lastGood(p);
                 if (prev && compare(prev, cur.data, c, parents.length > 1)) checkAppended(prev, cur.data, c, who);
@@ -766,7 +900,7 @@ jobs:
             const unnamed = [...byBot].filter(([c]) => !pusher.has(c));
             if (unnamed.length) lines.push(`Of those, written by a bot but not in the push log, so who pushed them is unknown: ${unnamed.map(([c, w]) => `${short(c)} (${w})`).join(', ')}.`);
             if (head.data) {
-              for (const k of ARRAYS) {
+              for (const k of ALL) {
                 const added = head.data[k].slice(start ? start[k].length : 0);
                 if (added.length) lines.push(`- ${k}: +${added.length} (${added.slice(0, 20).map(label).join(', ')}${added.length > 20 ? ', ...' : ''})`);
               }
