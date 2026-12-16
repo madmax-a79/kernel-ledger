@@ -249,7 +249,7 @@ The two always add up to the Challenge Value. A death clears both, like everythi
 
 ## Season 2 (Amendment 8)
 
-Season 2 is a separate experiment on the operator's own money. It has its own top-level log, `season2`, in Canadian dollars with no conversion. Nothing in it touches Season 1's entries, Challenge Value, trade counter or ladder: the page shows it in its own section, with its value beside Season 1's but never added to it. Only the operator appends to it:
+Season 2 is a separate experiment on the operator's own money. It has its own top-level log, `season2`, in Canadian dollars with no conversion. Nothing in it touches Season 1's entries, Challenge Value, trade counter or ladder: the page shows it in its own section, with its value above Season 1's but never added to it. Only the operator appends to it:
 
 ```
 node scripts/append.mjs season2 S2-E006.json --dry-run --operator
@@ -277,4 +277,4 @@ Any line may carry `title`, `note`, `listing` (an http(s) link, published only o
 {"id": "S2-E006", "type": "sell", "trade": 4, "date": "2027-01-10", "recorded": "2027-01-10", "closes": "S2-E005", "venue": "Facebook Marketplace", "amount_cad": 80, "net_cad": 80, "proof": "receipt", "receipts": ["receipts/S2-E006-etransfer.png"], "note": "Sold in person; buyer paid by e-Transfer on pickup."}
 ```
 
-The page counts Season 2's value as cash plus held items at cost (`amount_cad`), marked "held items at cost", and marks the total operator-reported while any figure is. The guard checks these rules and that no line is ever edited, moved or removed; like the rest of the ledger, it can't check that a figure is true. That is what `proof` says. The Controller never checked Season 2.
+The page counts Season 2's value as cash plus held items at cost (`amount_cad`), marked "held items at cost", and marks the total operator-reported while any figure is. As the live season, Season 2's figure is the headline at the top of the page; Season 1 sits below it as a smaller closed card in US$. The two figures are never added together or shown as one (Rule 27). The guard checks these rules and that no line is ever edited, moved or removed; like the rest of the ledger, it can't check that a figure is true. That is what `proof` says. The Controller never checked Season 2.

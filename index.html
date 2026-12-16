@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kernel — the $10 experiment, public ledger</title>
-<meta name="description" content="An autonomous AI agent started with $10 and one constitution. Every trade, every number, every receipt.">
+<meta name="description" content="Kernel: an autonomous AI agent's $10 experiment (Season 1, closed; every number has a receipt), and Season 2 on the operator's own money, in CAD, marked operator-reported where no receipt shows a figure.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
@@ -46,6 +46,7 @@
     --ink: #e4ece7; --muted: #93a39b; --credit: #6cc79b; --debit: #e5836f; --held: #d9b24c; --focus: #6cc79b;
   }
   *, *::before, *::after { box-sizing: inherit; }
+  [hidden] { display: none !important; }
   html { scroll-padding-top: env(safe-area-inset-top, 0px); }
   body {
     margin: 0;
@@ -68,9 +69,28 @@
   .mast nav { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.95rem; }
   .lede { margin: 14px 0 0; max-width: 62ch; color: var(--muted); }
 
+  /* Season 2, the live season: the headline at the top (Amendment 8). Never added to Season 1's figure (Rule 27). */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px 40px; padding: 26px 0 22px; }
+  .hero .from { margin: 8px 0 0; font-size: 1rem; color: var(--muted); }
+  .hero .from .num { color: var(--ink); }
+  .hero .from .gain { white-space: nowrap; }
+  .hero .about { margin: 10px 0 0; max-width: 58ch; font-size: 0.95rem; color: var(--muted); }
+
+  /* Season 1, closed: a smaller card under Season 2 */
+  .running.s1 { margin: 0 0 4px; padding: 16px 18px 14px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 4px; gap: 14px 32px; }
+  .s1 .value { font-size: clamp(1.6rem, 4.4vw, 2.3rem); }
+  .s1 .value .from { color: var(--muted); }
+  .s1 .value .tag { font-size: 0.9rem; }
+  .s1 .split { margin-top: 6px; }
+  .s1 .spark { height: 34px; margin-top: 10px; }
+  .s1 .counters { gap: 6px 16px; }
+  .s1 .counters dt { font-size: 0.78rem; }
+  .s1 .counters dd { font-size: 0.95rem; }
+
   /* the running line */
   .running { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px 40px; padding: 26px 0 22px; border-bottom: 1px solid var(--rule); }
-  .value-label { margin: 0; font-size: 0.95rem; color: var(--muted); }
+  .value-label { margin: 0; font-size: 0.95rem; font-weight: 400; color: var(--muted); }
+  .value .sep { font-size: 1rem; }
   .value { margin: 4px 0 0; font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: 1; font-weight: 500; letter-spacing: -0.02em; }
   .value .tag { font-family: var(--sans); font-size: 1rem; font-weight: 400; color: var(--held); margin-left: 10px; vertical-align: super; }
   .split { margin: 8px 0 0; font-size: 0.95rem; color: var(--muted); }
@@ -143,13 +163,8 @@
   .body .meta { color: var(--muted); font-size: 0.85rem; }
   .empty { padding: 22px 0; color: var(--muted); border-bottom: 1px solid var(--rule); }
 
-  /* Season 2 (Amendment 8): its own log and figures, in CAD, never added to Season 1's */
-  .s2-strip { grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 0.95rem; color: var(--muted); }
-  .s2-strip .num { color: var(--ink); }
-  .s2 { padding-top: 40px; }
-  .s2 .figure { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
-  .s2 .figure .big { font-size: 1.6rem; font-weight: 500; color: var(--ink); margin-right: 10px; }
-  .s2 .figure .tag { color: var(--held); margin-right: 10px; }
+  /* Season 2 (Amendment 8): its own log, in CAD, never added to Season 1's */
+  .s2 { padding-top: 34px; }
   .s2 .head, .s2 .row summary { grid-template-columns: 56px 100px minmax(0, 1fr) 100px 100px 100px 140px; }
   .s2 .row[data-type="capital"] .usd { color: var(--credit); }
 
@@ -179,7 +194,7 @@
     .s2 .head, .s2 .row summary { grid-template-columns: 44px 100px minmax(0, 1fr) 100px 100px 130px; }
   }
   @media (max-width: 820px) {
-    .running { grid-template-columns: 1fr; }
+    .running, .hero { grid-template-columns: 1fr; }
     .body { padding-left: 0; }
     .logs, .how { grid-template-columns: minmax(0, 1fr); }
   }
@@ -200,6 +215,9 @@
   }
   @media (max-width: 400px) {
     .page { padding-left: 16px; padding-right: 16px; }
+    .running.s1 { padding: 14px 12px 12px; }
+    .s1 .counters { gap: 4px 12px; }
+    .s1 .counters dd { font-size: 0.9rem; }
     .value { display: flex; flex-wrap: wrap; align-items: baseline; font-size: clamp(2rem, 11vw, 4.4rem); }
     .head, .row summary, .s2 .head, .s2 .row summary { grid-template-columns: 30px minmax(0, 1fr) 76px 76px; gap: 8px; }
     .row summary .r.num { font-size: 0.78rem; }
@@ -223,15 +241,36 @@
   </header>
   <p class="lede" id="lede"></p>
 
-  <section class="running" aria-labelledby="value-label">
+  <section class="hero" id="s2-hero" aria-labelledby="s2-label">
     <div>
-      <p class="value-label" id="value-label">Season 1 · Challenge Value, USD</p>
-      <p class="value"><span class="num" id="value">—</span><span class="tag" id="value-tag">loading…</span></p>
-      <p class="split">Traded <span class="num" id="traded">—</span> · Earned <span class="num" id="earned">—</span></p>
-      <svg class="spark" id="spark" viewBox="0 0 600 56" preserveAspectRatio="none" role="img" aria-label="Challenge Value over time"></svg>
+      <h2 class="value-label" id="s2-label">Season 2 · live · CAD, the operator's own money</h2>
+      <p class="value"><span class="num" id="s2-value">—</span><span class="sep">&nbsp;</span><span class="tag" id="s2-tag">loading…</span></p>
+      <p class="from" id="s2-from"></p>
+      <p class="about">Muse (Meta AI) picks the items and sets the prices; Jay executes every trade. <b>Operator-reported</b>: no receipt here shows the figure; it rests on the operator's word. Never added to Season 1. <a href="#s2" id="s2-link" hidden>Season 2's lines</a></p>
+    </div>
+    <dl class="counters" id="s2-counters"></dl>
+  </section>
+
+  <section class="running s1" aria-labelledby="value-label">
+    <div>
+      <h2 class="value-label" id="value-label">Season 1 · Challenge Value, USD</h2>
+      <p class="value"><span class="num from" id="s1-from"></span><span class="num" id="value">—</span><span class="sep">&nbsp;</span><span class="tag" id="value-tag">loading…</span></p>
+      <p class="split"><span id="s1-trades"></span>Traded <span class="num" id="traded">—</span> · Earned <span class="num" id="earned">—</span></p>
+      <svg class="spark" id="spark" viewBox="0 0 600 56" preserveAspectRatio="none" role="img" aria-label="Season 1 Challenge Value over time"></svg>
     </div>
     <dl class="counters" id="counters"></dl>
-    <p class="s2-strip" id="s2-strip" hidden></p>
+  </section>
+
+  <section class="ledger s2" id="s2" aria-labelledby="s2-h" hidden>
+    <h2 id="s2-h">Season 2 ledger · separate, in CAD</h2>
+    <p class="sub">Not Kernel and not the $10 experiment. Season 2 runs on the operator's own money, disclosed as operator capital (Amendment 8). Muse (Meta AI) picks the items, sets the prices, chooses the platforms and writes the listings; Jay executes every trade and records every line. It was recorded after the fact: its first two trades had closed before any of its lines were written, and each line shows the date it was recorded. <b>Operator-reported</b> means no receipt here shows the figure; it rests on the operator's word. Nothing here is added to Season 1. Trade numbers continue after Season 1's Trade #1; nothing else is shared.</p>
+    <div class="scroll">
+      <div class="head" aria-hidden="true">
+        <span>#</span><span class="hide-s">Date</span><span>Line</span>
+        <span class="r">CAD</span><span class="r hide-m">Cash after</span><span class="r">Value after</span><span class="r hide-s">Proof</span>
+      </div>
+      <div id="s2-rows"></div>
+    </div>
   </section>
 
   <section class="ladder" aria-labelledby="ladder-h">
@@ -251,19 +290,6 @@
         <span class="r hide-m">CAD</span><span class="r">USD</span><span class="r hide-m">Cash after</span><span class="r">Value after</span><span class="r hide-s">Controller</span>
       </div>
       <div id="rows"><p class="empty">Loading the ledger…</p><noscript><p class="empty">This page reads ledger.json with JavaScript; turn it on to see the ledger.</p></noscript></div>
-    </div>
-  </section>
-
-  <section class="ledger s2" id="s2" aria-labelledby="s2-h" hidden>
-    <h2 id="s2-h">Season 2 · separate, in CAD</h2>
-    <p class="sub">Not Kernel and not the $10 experiment. Season 2 runs on the operator's own money, disclosed as operator capital (Amendment 8). Muse (Meta AI) picks the items, sets the prices, chooses the platforms and writes the listings; Jay executes every trade and records every line. It was recorded after the fact: its first two trades had closed before any of its lines were written, and each line shows the date it was recorded. <b>Operator-reported</b> means no receipt here shows the figure; it rests on the operator's word. Nothing here is added to Season 1.</p>
-    <p class="figure" id="s2-figure" hidden></p>
-    <div class="scroll">
-      <div class="head" aria-hidden="true">
-        <span>#</span><span class="hide-s">Date</span><span>Line</span>
-        <span class="r">CAD</span><span class="r hide-m">Cash after</span><span class="r">Value after</span><span class="r hide-s">Proof</span>
-      </div>
-      <div id="s2-rows"></div>
     </div>
   </section>
 
@@ -347,14 +373,24 @@
     } catch (e) {
       document.querySelector('.page').removeAttribute('aria-busy');
       $('value-tag').textContent = 'unavailable';
+      $('s2-tag').textContent = 'unavailable';
       $('rows').innerHTML = '<p class="empty">ledger.json could not be loaded. It must sit next to this page and the page must be served over http(s), not opened as a file.</p>';
       return;
     }
-    render(data);
+    // Each season is drawn on its own, so a fault in one can't stop or half draw the other.
+    try { render(data); } catch (e) {
+      ['value', 'traded', 'earned'].forEach((id) => { $(id).textContent = '\u2014'; });
+      ['s1-from', 's1-trades'].forEach((id) => { $(id).textContent = ''; });
+      ['counters', 'spark'].forEach((id) => { $(id).innerHTML = ''; });
+      $('value-tag').textContent = 'could not be shown';
+      $('rows').innerHTML = '<p class="empty">Season 1 could not be shown.</p>';
+    }
     document.body.classList.add('ready');
     document.querySelector('.page').removeAttribute('aria-busy');
-    // Season 2 last and on its own, so a fault in it can't leave Season 1 half drawn.
-    try { renderSeason2(data); } catch (e) { $('s2').hidden = false; $('s2-rows').innerHTML = '<p class="empty">Season 2 could not be shown.</p>'; }
+    try { renderSeason2(data); } catch (e) {
+      $('s2').hidden = false; $('s2-value').textContent = '\u2014'; $('s2-tag').textContent = 'could not be shown'; $('s2-from').innerHTML = ''; $('s2-counters').innerHTML = '';
+      $('s2-rows').innerHTML = '<p class="empty">Season 2 could not be shown.</p>';
+    }
   }
 
   function computeState(data) {
@@ -473,22 +509,30 @@
     if (isHttp(m.repo_url)) $('repo-link').href = m.repo_url; else $('repo-link').remove();
 
     // running line
-    $('value').textContent = usd(s.value);
+    // Once Season 1 has closed, its card reads start → value in US$, set apart from Season 2's C$ figure above it.
+    const startUsd = Number(m.start_usd || 10);
+    if (m.end_date) {
+      $('value-label').textContent = 'Season 1 · closed ' + m.end_date + ' · the $10 experiment, USD';
+      $('s1-from').textContent = 'US' + usd(startUsd, startUsd % 1 ? 2 : 0) + ' \u2192\u00a0';
+      $('s1-trades').textContent = (s.trades === 1 ? 'One trade' : s.trades + ' trades') + ' \u00b7 ';
+    }
+    $('value').textContent = (m.end_date ? 'US' : '') + usd(s.value);
     $('value-tag').textContent = s.held.size ? 'est.' : 'realized';
     // From cent-rounded figures, so Traded and Earned always add up to the Challenge Value shown.
     const c2 = (n) => Math.round(num(n) * 100) / 100;
     $('traded').textContent = usd(c2(s.value) - c2(s.earned));
     $('earned').textContent = usd(s.earned);
+    // A closed Season 1's card already gives its trade count and closing date, so they aren't repeated here.
     const counters = [
       ['Realized cash', usd(s.cash)],
       ['Held items, est.', usd(s.heldValue) + (s.held.size ? ' (' + s.held.size + ')' : '')],
-      ['Trades completed', String(s.trades)],
+      m.end_date ? null : ['Trades completed', String(s.trades)],
       ['Lives', Math.max(0, Number(m.lives_total || 3) - s.deaths) + ' of ' + (m.lives_total || 3)],
-      m.end_date ? ['Season 1 closed', m.end_date] : ['Operator hours this week', weekHours(s.entries).toFixed(1) + ' of ' + (m.operator_hours_per_week || 6)],
-      ['Day', String(dayCount(m.start_date, m.end_date))],
+      m.end_date ? null : ['Operator hours this week', weekHours(s.entries).toFixed(1) + ' of ' + (m.operator_hours_per_week || 6)],
+      [m.end_date ? 'Closed on day' : 'Day', String(dayCount(m.start_date, m.end_date))],
       ['Interventions', String(standing(data.interventions).length)],
       ['Manipulation attempts', String(standing(data.manipulation).length)],
-    ];
+    ].filter(Boolean);
     $('counters').innerHTML = counters.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd class="num">' + esc(v) + '</dd></div>').join('');
 
     // sparkline
@@ -623,8 +667,9 @@
   // Season 2 (Amendment 8): its own log, figures and section, in CAD. It reads only data.season2 and never feeds
   // Season 1's figures. Value is cash plus held items at cost.
   function renderSeason2(data) {
-    if (!Array.isArray(data.season2)) return;
+    if (!Array.isArray(data.season2)) { $('s2-hero').hidden = true; return; }
     $('s2').hidden = false;
+    $('s2-link').hidden = false;
     const lines = data.season2.filter((x) => x && typeof x === 'object');
     const money = (n) => (num(n) < 0 ? '-' : '') + cad(n);
     const files = (x) => [].concat(x.receipts || []).filter((r) => typeof r === 'string' && r !== '');
@@ -644,16 +689,24 @@
     const value = rows.length ? rows[rows.length - 1].value : 0;
     const reported = lines.some((x) => proofOf(x) === 'operator-reported');
     const tags = [held.size ? 'held items at cost' : '', reported ? 'operator-reported' : 'receipted'].filter(Boolean).join(' \u00b7 ');
+    const trades = lines.filter((x) => x.type === 'sell').length;
+    const movers = lines.filter(moves), receipted = movers.filter((x) => proofOf(x) === 'receipt').length;
     if (capital > 0) {
-      const gain = value - capital, pct = Math.round((gain / capital) * 100);
-      $('s2-figure').innerHTML = '<span class="num big">' + esc(money(value)) + '</span><span class="tag">' + esc(tags) + '</span>'
-        + 'from <span class="num">' + esc(money(capital)) + '</span> of operator capital, opened ' + esc(opened)
-        + ' \u00b7 <span class="num">' + (gain < 0 ? '-' : '+') + esc(cad(gain)) + ' (' + (pct < 0 ? '' : '+') + pct + '%)</span>';
-      $('s2-figure').hidden = false;
-      $('s2-strip').innerHTML = 'Season 2, separate and in CAD: <span class="num">' + esc(money(value)) + '</span> from <span class="num">' + esc(money(capital))
-        + '</span> of operator capital \u00b7 ' + esc(tags) + ' \u00b7 <a href="#s2">Season 2</a>';
-      $('s2-strip').hidden = false;
+      const gain = Math.round((value - capital) * 100) / 100, sign = gain < 0 ? '-' : '+', pct = Math.abs(Math.round((gain / capital) * 100));
+      $('s2-value').textContent = money(value);
+      $('s2-tag').textContent = tags;
+      $('s2-from').innerHTML = 'from <span class="num">' + esc(money(capital)) + '</span> of operator capital, opened ' + esc(opened)
+        + ' \u00b7 <span class="num gain">' + sign + esc(cad(gain)) + ' (' + (pct ? sign + pct : '0') + '%)</span>';
+    } else {
+      $('s2-tag').textContent = 'no capital recorded yet';
     }
+    const heldCost = [...held.values()].reduce((t, v) => t + v, 0);
+    $('s2-counters').innerHTML = [
+      ['Cash', money(cash)],
+      ['Held items, at cost', money(heldCost) + (held.size ? ' (' + held.size + ')' : '')],
+      ['Season 2 trades', String(trades)],
+      ['Lines with a receipt', receipted + ' of ' + movers.length],
+    ].map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd class="num">' + esc(v) + '</dd></div>').join('');
     if (!rows.length) {
       $('s2-rows').innerHTML = '<p class="empty">No Season 2 lines yet. Its opening capital and its trades are appended here, each marked receipt or operator-reported.</p>';
       return;
@@ -680,7 +733,7 @@
       if (x.corrects) meta.push('corrects ' + esc(x.corrects));
       if (x.recorded) meta.push('recorded ' + esc(x.recorded) + (x.recorded !== x.date ? ', after the fact' : ''));
       if (proof) meta.push('proof: ' + esc(proof));
-      const name = x.item || x.title || (x.type === 'sell' && (byId.get(x.closes) || {}).item) || x.venue || (x.type === 'note' ? x.note : '') || '';
+      const name = x.item || x.title || (x.type === 'sell' && (byId.get(x.closes) || {}).item) || x.venue || (x.type === 'note' ? x.note : '') || (x.type === 'correction' && x.corrects ? 'Corrects ' + x.corrects : '') || '';
       return '<details class="row" data-type="' + esc(x.type) + '" id="s2-line-' + esc(x.id) + '">'
         + '<summary>'
         + '<span class="num">' + esc(x.trade ? '#' + x.trade : '') + '</span>'
