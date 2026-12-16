@@ -476,6 +476,19 @@
       "net_cad": -130,
       "proof": "operator-reported",
       "note": "Muse's pick; Jay bought it for C$130. Before the purchase, Muse gave a step-by-step authentication checklist: it compared the listing photos against common fakes and set in-person checks, which the operator carried out; the pair passed. The checklist is in the operator's Muse chat, unpublished, so this is operator-reported. Rule 20 required a written authentication plan before this purchase; Amendment 8 records the buy and does not make it compliant (Rule 33)."
+    },
+    {
+      "id": "S2-E004",
+      "type": "sell",
+      "trade": 3,
+      "date": "2026-12-15",
+      "recorded": "2026-12-16",
+      "closes": "S2-E003",
+      "venue": "Facebook Marketplace",
+      "amount_cad": 220,
+      "net_cad": 220,
+      "proof": "operator-reported",
+      "note": "Sold for C$220 cash. Jay's own sale listing is on file with him and not attached; a listing shows an asking price, not a sale (Rule 32)."
     }
   ]
 }
