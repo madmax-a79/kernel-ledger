@@ -437,6 +437,19 @@
       "net_cad": 135,
       "proof": "operator-reported",
       "note": "Disclosed operator capital under Amendment 8 (v1.8). Not Season 1's money, and never counted in Season 1's figures (Rule 27). Rule 6 barred it when it was put in; Season 2's trades before Amendment 8 were made outside the constitution, and this records them without making them compliant (Rule 33). Recorded after the fact."
+    },
+    {
+      "id": "S2-E001",
+      "type": "buy",
+      "trade": 2,
+      "date": "2026-10-24",
+      "recorded": "2026-12-16",
+      "item": "Nintendo Switch HAC-001 bundle (neon Joy-Con, dock, HDMI, charger, official Pro Controller, case)",
+      "picked_by": "Muse (Meta AI)",
+      "amount_cad": 135,
+      "net_cad": -135,
+      "proof": "operator-reported",
+      "note": "Muse's pick; Jay bought it for C$135."
     }
   ]
 }
